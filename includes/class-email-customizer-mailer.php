@@ -16,9 +16,24 @@ defined( 'ABSPATH' ) || exit;
 class Email_Customizer_Mailer {
 
 	/**
-	 * @var bool  $forced_html Whether or not this was previously a text email.
+	 * @var bool Whether or not the email was initially a HTML email
 	 */
-	protected $forced_html = false;
+	public $forced_html = false;
+
+	/**
+	 * @var null|string
+	 */
+	public static $custom_footer_1 = null;
+
+	/**
+	 * @var null|string
+	 */
+	public static $custom_footer_2 = null;
+
+	/**
+	 * @var string
+	 */
+	public static $preview_text = '';
 
 	/**
 	 * Class constructor.
@@ -36,67 +51,6 @@ class Email_Customizer_Mailer {
 	}
 
 	/**
-	 * Retrieves the contents of the `<body>` tags of HTML emails.
-	 *
-	 * @since 1.0.0
-	 * @param string $maybe_html_content The email content.
-	 * @return string
-	 */
-	public function maybe_remove_body( $maybe_html_content ) {
-
-		$matches = array();
-		preg_match( "/<body[^>]*>(.*?)<\/body>/is", $maybe_html_content, $matches );
-
-		if ( ! empty( $matches[1] ) ) {
-			return trim( $matches[1] );
-		}
-
-		return $maybe_html_content;
-
-	}
-
-	/**
-	 * Converts a text email to HTML.
-	 *
-	 * @since 1.0.0
-	 * @param string $text_content The email content.
-	 * @return string
-	 */
-	public function maybe_convert_to_html( $text_content ) {
-
-		if ( $this->forced_html ) {
-
-			$text_content      = wp_kses_post( wpautop( $text_content ) );
-			$this->forced_html = false;
-
-		}
-
-		return $text_content;
-
-	}
-
-	/**
-	 * Force all emails to use HTML.
-	 *
-	 * @since 1.0.0
-	 * @param string $type The email type.
-	 * @return string
-	 */
-	public function maybe_force_html( $type ) {
-
-		if ( apply_filters( 'email_customizer_disable_template_wrap', false ) ) {
-			return $type;
-		}
-
-		if ( $type != 'text/html' ) {
-			$this->forced_html = true;
-		}
-
-		return 'text/html';
-
-	}
-
-	/**
 	 * Wrap emails with our template.
 	 *
 	 * @since 1.0.0
@@ -105,7 +59,7 @@ class Email_Customizer_Mailer {
 	 */
 	public function maybe_wrap_email( $args ) {
 
-		if ( apply_filters( 'email_customizer_disable_template_wrap', false ) ) {
+		if ( apply_filters( 'email_customizer_disable_template_wrap', $this->is_wrapped( $args['message'] ), $args ) ) {
 			return $args;
 		}
 
@@ -128,12 +82,94 @@ class Email_Customizer_Mailer {
 		$email_content   = apply_filters( 'email_customizer_email_content', $email_content );
 		$args            = get_option( 'email_customizer', array() );
 		$args            = is_array( $args ) ? $args : array();
-		$args['content'] = $email_content;
-		$template        = new Email_Customizer_Template( $args );
+
+		if ( ! is_null( self::$custom_footer_1 ) ) {
+			$args['footer_1']      = self::$custom_footer_1;
+			self::$custom_footer_1 = null;
+		}
+
+		if ( ! is_null( self::$custom_footer_2 ) ) {
+			$args['footer_2']      = self::$custom_footer_2;
+			self::$custom_footer_1 = null;
+		}
+
+		$args['preview_text'] = self::$preview_text;
+		$args['content']      = $email_content;
+		$template             = new Email_Customizer_Template( $args );
 
 		ob_start();
 		$template->render();
 		return $this->inline_css( ob_get_clean() );
+
+	}
+
+	/**
+	 * Checks if the email is already wrapped between `<body>` tags.
+	 *
+	 * @since 1.0.0
+	 * @param string $maybe_html_content The email content.
+	 * @return bool
+	 */
+	public function is_wrapped( $maybe_html_content ) {
+
+		$matches = array();
+		preg_match( "/<body[^>]*>(.*?)<\/body>/is", $maybe_html_content, $matches );
+
+		if ( ! empty( $matches[1] ) ) {
+			return true;
+		}
+
+		return false;
+
+	}
+
+	/**
+	 * Retrieves the contents of the `<body>` tags of HTML emails.
+	 *
+	 * @since 1.0.0
+	 * @param string $maybe_html_content The email content.
+	 * @return string
+	 */
+	public function maybe_remove_body( $maybe_html_content ) {
+
+		$matches = array();
+		preg_match( "/<body[^>]*>(.*?)<\/body>/is", $maybe_html_content, $matches );
+
+		$this->forced_html = empty( $matches[1] );
+
+		if ( ! empty( $matches[1] ) ) {
+			return trim( $matches[1] );
+		}
+
+		return $maybe_html_content;
+
+	}
+
+	/**
+	 * Converts a text email to HTML.
+	 *
+	 * @since 1.0.0
+	 * @param string $text_content The email content.
+	 * @return string
+	 */
+	public function maybe_convert_to_html( $text_content ) {
+		return $this->forced_html ? wp_kses_post( wpautop( force_balance_tags( make_clickable( $text_content ) ) ) ) : $text_content;
+	}
+
+	/**
+	 * Force all emails to use HTML.
+	 *
+	 * @since 1.0.0
+	 * @param string $type The email type.
+	 * @return string
+	 */
+	public function maybe_force_html( $type ) {
+
+		if ( ! apply_filters( 'email_customizer_force_html', true ) ) {
+			return $type;
+		}
+
+		return 'text/html';
 
 	}
 
