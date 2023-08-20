@@ -259,7 +259,7 @@ class Email_Customizer_Admin extends Email_Customizer_Presstomizer {
 	 * @param string $default_value The default value
 	 *
 	 */
-	public function add_text( $wp_customize, $setting_id, $label, $section, $default_value = '' ) {
+	public function add_text( $wp_customize, $setting_id, $label, $section, $default_value = '', $type = 'text' ) {
 
 		$wp_customize->add_setting(
 			$setting_id,
@@ -280,7 +280,7 @@ class Email_Customizer_Admin extends Email_Customizer_Presstomizer {
 				sanitize_key( $setting_id ),
 				array(
 					'label'    => $label,
-					'type'     => 'text',
+					'type'     => $type,
 					'section'  => $section,
 					'settings' => $setting_id,
 				)
@@ -573,6 +573,21 @@ class Email_Customizer_Admin extends Email_Customizer_Presstomizer {
 			Email_Customizer_Defaults::logo()
 		);
 
+		$this->add_text(
+			$wp_customize,
+			'email_customizer[logo_width]',
+			__( 'Logo Width', 'email-customizer' ),
+			'email_customizer_header',
+			'24px'
+		);
+
+		$this->add_text(
+			$wp_customize,
+			'email_customizer[logo_height]',
+			__( 'Logo Height', 'email-customizer' ),
+			'email_customizer_header'
+		);
+
 		// Header text.  - Text on the left.
 		$this->add_code(
 			$wp_customize,
@@ -598,6 +613,14 @@ class Email_Customizer_Admin extends Email_Customizer_Presstomizer {
 			__( 'Font Size', 'email-customizer' ),
 			'email_customizer_header',
 			Email_Customizer_Defaults::header_font_size()
+		);
+
+		// Font family.
+		$this->add_text(
+			$wp_customize,
+			'email_customizer[heading_family]',
+			__( 'Font Family', 'email-customizer' ),
+			'email_customizer_header'
 		);
 
 		// Background Color.
@@ -660,6 +683,14 @@ class Email_Customizer_Admin extends Email_Customizer_Presstomizer {
 			__( 'Font Size', 'email-customizer' ),
 			'email_customizer_content',
 			Email_Customizer_Defaults::content_font_size()
+		);
+
+		// Font family.
+		$this->add_text(
+			$wp_customize,
+			'email_customizer[content_family]',
+			__( 'Font Family', 'email-customizer' ),
+			'email_customizer_content'
 		);
 
 		// Background Color.
@@ -732,6 +763,14 @@ class Email_Customizer_Admin extends Email_Customizer_Presstomizer {
 			__( 'Font Size', 'email-customizer' ),
 			'email_customizer_footer',
 			Email_Customizer_Defaults::footer_font_size()
+		);
+
+		// Font family.
+		$this->add_text(
+			$wp_customize,
+			'email_customizer[footer_family]',
+			__( 'Font Family', 'email-customizer' ),
+			'email_customizer_footer'
 		);
 
 		// Background Color.
